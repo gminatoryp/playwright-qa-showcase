@@ -1,0 +1,98 @@
+name: Weekly test report
+
+# Runs the comprehensive QR check-in suite against the live site every Saturday,
+# publishes the result to the dashboard's Automation tab, and emails a summary.
+#
+# Scheduled after the QR rotation window so the suite exercises the token that
+# will actually be in use on Sunday. GitHub queues scheduled workflows and
+# commonly starts them 1-2 hours late, so the run lands late Saturday morning —
+# fine for a weekly health check, and always well before Sunday service.
+
+on:
+  schedule:
+    - cron: '0 14 * * 6' # 10:00 AM US Eastern (EDT) Saturday, before GitHub's queue delay
+  workflow_dispatch: {} # "Run workflow" in the Actions tab, for an off-cycle report
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    env:
+      TZ: America/New_York
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      # Read-only: drives the live site. No writes; the only login is the counter account.
+      # continue-on-error because a failing suite is the report's subject, not a
+      # reason to skip publishing it — a red week must still reach the dashboard.
+      # The Head Count spec signs in as a counter and drives the tally but never
+      # presses Save, so it stays read-only. It skips (and is left out of the
+      # totals) until the PW_COUNTER_* secrets are added to the repository.
+      - name: Run comprehensive QR and Head Count suites
+        id: tests
+        continue-on-error: true
+        env:
+          BASE_URL: https://app.example.com
+          PW_COUNTER_EMAIL: ${{ secrets.PW_COUNTER_EMAIL }}
+          PW_COUNTER_PASSWORD: ${{ secrets.PW_COUNTER_PASSWORD }}
+        run: npx playwright test e2e/comprehensive-qr-test.spec.js e2e/counter-tab.spec.js
+
+      - name: Publish to the Automation tab
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          REPORT_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/publish-test-report.mjs
+
+      # Skipped with a clear log line rather than failing when SES is not
+      # configured, so the dashboard still gets its weekly run either way.
+      - name: Email the report
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+          SES_FROM_EMAIL: ${{ secrets.SES_FROM_EMAIL }}
+          REPORT_EMAIL_TO: ${{ vars.REPORT_EMAIL_TO || 'owner@example.com' }}
+        run: |
+          if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$SES_FROM_EMAIL" ]; then
+            echo "SES secrets are not set — skipping the email."
+            echo "Add AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION and"
+            echo "SES_FROM_EMAIL to the repository secrets to turn it on."
+            exit 0
+          fi
+          node scripts/send-test-email-aws.cjs "$REPORT_EMAIL_TO"
+
+      - name: Upload the full Playwright report
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: weekly-test-report
+          path: |
+            playwright-report/
+            test-reports/
+          retention-days: 30
+
+      # Last, so the report, the email and the artifact all land first. Without
+      # this the job went green whenever the suite failed, because
+      # continue-on-error rewrites the step's conclusion to success — the Actions
+      # list said "passing" through a 13/16 run.
+      - name: Fail the job if any test failed
+        if: always()
+        run: |
+          summary=test-reports/report-summary.json
+          if [ ! -f "$summary" ]; then
+            echo "::error::No run summary — the suite or the publish step did not complete."
+            exit 1
+          fi
+          node -e '
+            const r = require("./test-reports/report-summary.json");
+            const line = `${r.passedTests}/${r.totalTests} passed (${r.successRate}%) — ${r.status}`;
+            if (r.status === "PASS") { console.log(`All tests passed: ${line}`); process.exit(0); }
+            console.log(`::error::Weekly suite is ${r.status}: ${line}`);
+            for (const name of r.failures || []) console.log(`::error::FAILED ${name}`);
+            process.exit(1);
+          '

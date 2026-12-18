@@ -1,0 +1,52 @@
+name: Security rules tests
+
+# The 570 checks in tests/rules/ against firestore.rules, evaluated in the
+# Firestore emulator. This is the tier that would have caught the slides role
+# being unable to save its own slides, so it runs on every pull request and
+# every push to main — a rule change that breaks a role should never reach
+# `firebase deploy` unreviewed.
+#
+# Nothing here touches production. The suite runs against the throwaway project
+# demo-ibc-test, whose "demo-" prefix makes the emulator refuse to contact a
+# real Firebase project, and tests/rules/helpers.js aborts unless
+# FIRESTORE_EMULATOR_HOST is set. No secrets are needed or referenced.
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          # Node 22 for the same reason unit-tests.yml pins it: this repo's
+          # vitest toolchain needs it. This job only runs tests, so its Node
+          # version is independent of what ships.
+          node-version: '24'
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          # The Firestore emulator is a Java jar. ubuntu-latest ships a JDK
+          # already, but pinning it means a change to the runner image cannot
+          # quietly take this job out.
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache the Firestore emulator jar
+        uses: actions/cache@v5
+        with:
+          # ~137MB, and versioned in the filename, so a plain restore is safe:
+          # firebase-tools downloads a newer jar itself if it wants one.
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}
+
+      - run: npm ci
+
+      - run: npm run test:rules

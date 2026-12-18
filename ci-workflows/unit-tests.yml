@@ -1,0 +1,47 @@
+name: Unit tests
+
+# The pure logic: week keys, token expiry, distance, photo caps, CSV parsing,
+# the report totals. Fast, no browser, no Firebase, no secrets — so it runs on
+# every push and every pull request.
+#
+# The matrix is timezones, not Node versions. Every date in this app is built
+# from local calendar components, and the one bug this suite was written to
+# catch was invisible at a negative UTC offset and returned the previous week at
+# a positive one. Asia/Kolkata's +05:30 is the awkward case: positive, and not a
+# whole number of hours.
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        timezone:
+          - America/New_York   # the church's own zone, and what rotate-token runs in
+          - UTC                # what a Netlify function runs in
+          - Asia/Kolkata       # positive, half-hour offset
+    name: unit (${{ matrix.timezone }})
+    env:
+      TZ: ${{ matrix.timezone }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          # Node 22, not the 20 the deploy workflows use. jsdom declares
+          # `^22.22.2 || ^24.15.0 || >=26.0.0` and its bundled undici needs
+          # >=22.19.0 for worker_threads.markAsUncloneable, so on Node 20 the
+          # two jsdom test files cannot even start a worker. This job only runs
+          # tests — it does not build or publish — so its Node version is
+          # independent of what ships.
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run test:unit
+      - name: Report-summary and email checks
+        run: npm run test:reports

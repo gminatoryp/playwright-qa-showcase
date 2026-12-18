@@ -1,0 +1,83 @@
+# Playwright QA Showcase
+
+Test automation from a production attendance and check-in web app that a community of about
+300 people uses every week. The application source is private; this repository publishes the
+**test suites, CI pipelines and test strategy** so the quality engineering behind it can be reviewed.
+
+> These files are extracted from the private app and are not meant to run on their own.
+> Production URLs and owner emails are replaced with `example.com` placeholders.
+> All test data is synthetic.
+
+## By the numbers
+
+| Suite | Tests | Files | Where it runs |
+|---|---:|---:|---|
+| Playwright end-to-end | **207** | 20 | Emulator in CI, plus a read-only smoke run against the live site |
+| ↳ smoke (live site, read-only) | 29 | 4 | |
+| ↳ full flows (Firebase emulator) | 154 | 13 | |
+| ↳ camera / QR-scan flows | 21 | 2 | Fake camera video feeds |
+| ↳ accessibility | 3 | 1 | axe-core |
+| Firestore security rules | **819** | 15 | Emulator |
+| Unit (Vitest) | **537** | 42 | Push to main and pull requests; time-zone sweep on demand (6 samples included here) |
+| **Total** | **1,563** | | |
+
+## Test strategy
+
+**Most coverage runs against a throwaway emulator, not production.** The write-heavy flows
+(check-in, member edits, reports, maintenance tools) run against a seeded Firebase emulator
+project, so they can create and delete data freely. The runner refuses to start if its port is
+taken, a guard added after a dev server once silently pointed at production.
+
+**Production only gets read-only checks.** The live-site smoke suite loads pages and drives the
+QR check-in flow without saving anything, so it is safe to run on a schedule.
+
+**Security rules are tested more heavily than the screens.** A hidden tab is not access control.
+The 819 rules tests prove, role by role, what each of the 9 user roles can and cannot read or
+write, including edge cases such as oversized fields.
+
+**Fixtures are a single source of truth.** `e2e/support/fixture-data.js` is shared by the seeder
+and the assertions, so a test never hard-codes a number the seeder produced. Member names are
+chosen to break matching logic (apostrophes, hyphens, plus-addressed emails, colliding keys).
+
+**Time zones are tested on purpose.** Week boundaries have broken before, so the unit suite runs
+in several time zones (`scripts/run-unit-tests-all-zones.sh`).
+
+**Selectors use `data-testid`.** Specs select on test IDs, not text or CSS, so copy and styling
+changes don't break tests. Page objects live in `e2e/pages/`.
+
+## CI and monitoring (`ci-workflows/`)
+
+The app's GitHub Actions workflows, kept in `ci-workflows/` here so they don't try to run in this repository.
+
+
+| Workflow | Trigger | What it does |
+|---|---|---|
+| `unit-tests.yml` | Push to main, pull requests | Vitest unit suite |
+| `rules-tests.yml` | Push to main, pull requests | Firestore rules suite on the emulator |
+| `e2e-smoke.yml` | Push to main, daily, on demand | Read-only Playwright smoke run |
+| `weekly-test-report.yml` | **Every Saturday morning** | Runs the QR check-in and head-count suites against the live site before Sunday use, publishes results to the app's dashboard and emails a report |
+
+A failing weekly run still publishes and emails its report: a red week is the report's subject,
+not a reason to skip it.
+
+## Layout
+
+```
+e2e/
+  support/        fixtures, emulator DB helpers, fake clock, token helpers
+  pages/          page objects
+  emulator/       full write flows against the Firebase emulator
+  a11y/           accessibility checks
+  *.spec.js       live-site smoke suites
+tests/
+  rules/          Firestore security-rules tests
+  unit/           sample unit tests
+ci-workflows/     the GitHub Actions pipelines
+scripts/          emulator runner, seeder, report publishing
+playwright.config.js   projects: smoke, emulator, emulator-camera, emulator-camera-sunday, a11y
+```
+
+## Author
+
+**George Park**, QA Manager: [portfolio](https://gypark.vercel.app) ·
+[LinkedIn](https://www.linkedin.com/in/georgeparka1)
