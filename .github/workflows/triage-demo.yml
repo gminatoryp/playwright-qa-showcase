@@ -42,8 +42,10 @@ jobs:
             echo "::error::Add ANTHROPIC_API_KEY to the repository's Actions secrets first."
             exit 1
           fi
-          npm run triage -- --results test-reports/demo-results.json --context triage/demo/checkin.html
-          cat triage-report.md >> "$GITHUB_STEP_SUMMARY"
+          code=0
+          npm run triage -- --results test-reports/demo-results.json --context triage/demo/checkin.html || code=$?
+          [ -f triage-report.md ] && cat triage-report.md >> "$GITHUB_STEP_SUMMARY"
+          exit $code
       - name: Open an issue
         if: inputs.open_issue
         env:
