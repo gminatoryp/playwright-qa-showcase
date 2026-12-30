@@ -1,0 +1,239 @@
+[
+  {
+    "id": "double-count",
+    "expected": "real_bug",
+    "failure": {
+      "title": "Check-in › two check-ins count as one person",
+      "file": "checkin.spec.js",
+      "line": 12,
+      "project": "smoke",
+      "attempts": 3,
+      "errors": [
+        "Error: expect(locator).toHaveText(expected) failed\n\nLocator:  getByTestId('total')\nExpected: \"1\"\nReceived: \"2\"\nTimeout:  15000ms"
+      ],
+      "source": "test('two check-ins count as one person', async ({ page }) => {\n  await checkIn(page, 'ada@example.com');\n  await checkIn(page, 'ada@example.com');\n  await expect(page.getByTestId('total')).toHaveText('1');\n});"
+    },
+    "context": [
+      {
+        "path": "src/checkin.js",
+        "text": "// A person is counted once per week, however often they check in.\nexport function total(records) {\n  return records.length;\n}"
+      }
+    ]
+  },
+  {
+    "id": "viewer-can-delete",
+    "expected": "real_bug",
+    "failure": {
+      "title": "Roles › a viewer cannot delete members",
+      "file": "roles.spec.js",
+      "line": 30,
+      "project": "smoke",
+      "attempts": 3,
+      "errors": [
+        "Error: expect(locator).toHaveCount(expected) failed\n\nLocator:  getByRole('button', { name: 'Delete member' })\nExpected: 0\nReceived: 1\nTimeout:  15000ms"
+      ],
+      "source": "test('a viewer cannot delete members', async ({ page }) => {\n  await signInAs(page, 'viewer');\n  await page.getByRole('button', { name: 'Members' }).click();\n  await expect(page.getByRole('button', { name: 'Delete member' })).toHaveCount(0);\n});"
+    },
+    "context": [
+      {
+        "path": "src/permissions.js",
+        "text": "// Only admins may delete members.\nexport const canDelete = (role) => role === 'admin' || role === 'viewer';"
+      }
+    ]
+  },
+  {
+    "id": "window-closes-late",
+    "expected": "real_bug",
+    "failure": {
+      "title": "Check-in window › noon is closed",
+      "file": "window.spec.js",
+      "line": 18,
+      "project": "smoke",
+      "attempts": 3,
+      "errors": [
+        "Error: expect(locator).toBeVisible() failed\n\nLocator:  getByText('Check-in is closed')\nExpected: visible\nReceived: <element(s) not found>\nTimeout:  15000ms"
+      ],
+      "source": "test('noon is closed', async ({ page }) => {\n  await page.clock.setFixedTime(sundayAt(12, 0));\n  await page.goto('/#/checkin');\n  await expect(page.getByText('Check-in is closed')).toBeVisible();\n});"
+    },
+    "context": [
+      {
+        "path": "src/window.js",
+        "text": "// Open from 6:00 AM up to, but not including, 12:00 noon.\nexport const isOpen = (d) => d.getHours() >= 6 && d.getHours() <= 12;"
+      }
+    ]
+  },
+  {
+    "id": "save-hangs-on-error",
+    "expected": "real_bug",
+    "failure": {
+      "title": "Head count › a failed save shows an error",
+      "file": "headcount.spec.js",
+      "line": 44,
+      "project": "smoke",
+      "attempts": 3,
+      "errors": [
+        "Error: expect(locator).toBeVisible() failed\n\nLocator:  getByRole('alert')\nExpected: visible\nReceived: <element(s) not found>\nTimeout:  15000ms"
+      ],
+      "source": "test('a failed save shows an error', async ({ page }) => {\n  await page.route('**/headcount', (route) => route.fulfill({ status: 503 }));\n  await page.getByTestId('save').click();\n  await expect(page.getByRole('alert')).toBeVisible();\n});"
+    },
+    "context": [
+      {
+        "path": "src/headcount.js",
+        "text": "async function save(count) {\n  setSaving(true);\n  const res = await fetch('/headcount', { method: 'POST', body: String(count) });\n  if (res.ok) setSaving(false);\n}"
+      }
+    ]
+  },
+  {
+    "id": "renamed-button",
+    "expected": "test_needs_update",
+    "failure": {
+      "title": "Login › the form can be submitted",
+      "file": "login.spec.js",
+      "line": 8,
+      "project": "smoke",
+      "attempts": 3,
+      "errors": [
+        "TimeoutError: locator.click: Timeout 15000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: 'Log in' })"
+      ],
+      "source": "test('the form can be submitted', async ({ page }) => {\n  await page.goto('/');\n  await page.getByRole('button', { name: 'Log in' }).click();\n  await expect(page.getByText('Welcome')).toBeVisible();\n});"
+    },
+    "context": [
+      {
+        "path": "src/Login.jsx",
+        "text": "<form onSubmit={signIn}>\n  <input name=\"email\" />\n  <input name=\"password\" type=\"password\" />\n  <button type=\"submit\">Sign In</button>\n</form>"
+      },
+      {
+        "path": "CHANGELOG.md",
+        "text": "- Renamed \"Log in\" to \"Sign In\" to match the rest of the site."
+      }
+    ]
+  },
+  {
+    "id": "new-tab-order",
+    "expected": "test_needs_update",
+    "failure": {
+      "title": "Dashboard › tabs appear in order",
+      "file": "dashboard.spec.js",
+      "line": 21,
+      "project": "smoke",
+      "attempts": 3,
+      "errors": [
+        "Error: expect(locator).toHaveText(expected) failed\n\nLocator: getByRole('tab')\n- Expected  - 0\n+ Received  + 1\n\n  Array [\n    \"Home\",\n+   \"Events\",\n    \"Members\",\n    \"Reports\",\n  ]"
+      ],
+      "source": "test('tabs appear in order', async ({ page }) => {\n  await signInAs(page, 'admin');\n  await expect(page.getByRole('tab')).toHaveText(['Home', 'Members', 'Reports']);\n});"
+    },
+    "context": [
+      {
+        "path": "CHANGELOG.md",
+        "text": "- Added an Events tab between Home and Members."
+      }
+    ]
+  },
+  {
+    "id": "instant-visibility-check",
+    "expected": "flaky_test",
+    "failure": {
+      "title": "Head count › plus adds one",
+      "file": "headcount.spec.js",
+      "line": 15,
+      "project": "smoke",
+      "attempts": 3,
+      "errors": [
+        "TimeoutError: locator.click: Timeout 15000ms exceeded.\nCall log:\n  - waiting for getByTestId('plus')"
+      ],
+      "source": "test('plus adds one', async ({ page }) => {\n  await page.getByRole('button', { name: 'Head Count' }).click();\n  // A saved count shows a summary with an Edit button instead of the tally.\n  if (await page.getByTestId('edit').isVisible()) await page.getByTestId('edit').click();\n  await page.getByTestId('plus').click();\n  await expect(page.getByTestId('tally')).toHaveText('1');\n});"
+    },
+    "context": [
+      {
+        "path": "src/HeadCount.jsx",
+        "text": "const saved = useSavedCount(); // undefined while loading\nif (saved === undefined) return <Spinner />;\nif (saved && !editing) return <Summary count={saved} onEdit={startEditing} />; // Edit button, no plus button\nreturn <Tally />; // plus and minus buttons"
+      }
+    ]
+  },
+  {
+    "id": "fixed-sleep",
+    "expected": "flaky_test",
+    "failure": {
+      "title": "Reports › the chart loads",
+      "file": "reports.spec.js",
+      "line": 9,
+      "project": "smoke",
+      "attempts": 3,
+      "errors": [
+        "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 4\nReceived: 0",
+        "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 4\nReceived: 3"
+      ],
+      "source": "test('the chart loads', async ({ page }) => {\n  await page.getByRole('tab', { name: 'Reports' }).click();\n  await page.waitForTimeout(300);\n  expect(await page.locator('.bar').count()).toBe(4);\n});"
+    },
+    "context": [
+      {
+        "path": "src/Chart.jsx",
+        "text": "// Bars are added one at a time, 150 ms apart, as an entrance animation.\nuseEffect(() => { weeks.forEach((w, i) => setTimeout(() => addBar(w), i * 150)); }, [weeks]);"
+      }
+    ]
+  },
+  {
+    "id": "dns-failure",
+    "expected": "infrastructure",
+    "failure": {
+      "title": "Public › display page renders",
+      "file": "public.spec.js",
+      "line": 22,
+      "project": "smoke",
+      "attempts": 3,
+      "errors": [
+        "Error: page.goto: net::ERR_NAME_NOT_RESOLVED at https://app.example.com/#/display"
+      ],
+      "source": "test('display page renders', async ({ page }) => {\n  await page.goto('/#/display');\n  await expect(page.getByText('Scan to check in')).toBeVisible();\n});"
+    },
+    "context": []
+  },
+  {
+    "id": "quota-exceeded",
+    "expected": "infrastructure",
+    "failure": {
+      "title": "Members › the list loads",
+      "file": "members.spec.js",
+      "line": 11,
+      "project": "smoke",
+      "attempts": 3,
+      "errors": [
+        "Error: expect(locator).toBeVisible() failed\n\nLocator:  getByRole('row', { name: 'Ada' })\nExpected: visible\nReceived: <element(s) not found>\nTimeout:  15000ms\n\nBrowser console:\n  FirebaseError: [code=resource-exhausted]: Quota exceeded."
+      ],
+      "source": "test('the list loads', async ({ page }) => {\n  await signInAs(page, 'admin');\n  await page.getByRole('tab', { name: 'Members' }).click();\n  await expect(page.getByRole('row', { name: 'Ada' })).toBeVisible();\n});"
+    },
+    "context": []
+  },
+  {
+    "id": "bare-timeout",
+    "expected": "unknown",
+    "failure": {
+      "title": "Announcements › a slide can be saved",
+      "file": "slides.spec.js",
+      "line": 40,
+      "project": "smoke",
+      "attempts": 3,
+      "errors": [
+        "Test timeout of 60000ms exceeded."
+      ],
+      "source": ""
+    },
+    "context": []
+  },
+  {
+    "id": "unexplained-count",
+    "expected": "unknown",
+    "failure": {
+      "title": "Reports › weekly total",
+      "file": "reports.spec.js",
+      "line": 52,
+      "project": "smoke",
+      "attempts": 3,
+      "errors": [
+        "Error: expect(locator).toHaveText(expected) failed\n\nLocator:  getByTestId('weekly-total')\nExpected: \"12\"\nReceived: \"11\"\nTimeout:  15000ms"
+      ],
+      "source": "test('weekly total', async ({ page }) => {\n  await page.getByRole('tab', { name: 'Reports' }).click();\n  await expect(page.getByTestId('weekly-total')).toHaveText('12');\n});"
+    },
+    "context": []
+  }
+]

@@ -1,0 +1,25 @@
+name: Triage tests
+
+# Offline checks of the triage tool. No secrets and no AI calls, so this is safe
+# to run on pull requests from anyone.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run test:triage
+      - run: npm run test:list

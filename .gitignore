@@ -6,3 +6,5 @@ coverage/
 e2e/.qr-video/
 .env
 .env.local
+triage-report.md
+triage-score.md
