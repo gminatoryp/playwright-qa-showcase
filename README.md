@@ -8,6 +8,17 @@ Test automation from a production attendance and check-in web app that a communi
 > Production URLs and owner emails are replaced with `example.com` placeholders.
 > All test data is synthetic.
 
+## What runs here
+
+```bash
+npm install
+npm run test:list
+```
+
+This lists the 32 smoke and accessibility tests without running them or opening a browser.
+The other suites are here to read: the emulator specs need the private app and a running Firebase
+emulator, the rules tests need the app's `firestore.rules`, and the unit tests import its source.
+
 ## By the numbers
 
 | Suite | Tests | Files | Where it runs |

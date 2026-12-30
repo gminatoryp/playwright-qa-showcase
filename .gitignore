@@ -1,0 +1,8 @@
+node_modules/
+playwright-report/
+test-results/
+test-reports/
+coverage/
+e2e/.qr-video/
+.env
+.env.local
