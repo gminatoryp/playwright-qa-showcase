@@ -5,9 +5,14 @@
   "description": "Playwright, Firestore security-rules and unit test suites extracted from a private production app",
   "type": "module",
   "scripts": {
-    "test:list": "playwright test --list --project=smoke --project=a11y"
+    "test:list": "playwright test --list --project=smoke --project=a11y",
+    "test:triage": "vitest run tests/unit/triage",
+    "triage:demo": "playwright test -c triage/demo/playwright.config.js",
+    "triage": "node triage/run.mjs",
+    "triage:eval": "node triage/eval.mjs"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@axe-core/playwright": "^4.14.1",
     "@firebase/rules-unit-testing": "^6.0.0",
     "@playwright/test": "^1.66.1",

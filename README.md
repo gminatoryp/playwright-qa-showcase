@@ -16,14 +16,21 @@ npm run test:list
 ```
 
 This lists the 32 smoke and accessibility tests without running them or opening a browser.
-The other suites are here to read: the emulator specs need the private app and a running Firebase
+The failure triage tool also runs here: `npm run test:triage`. The other suites are here to read: the emulator specs need the private app and a running Firebase
 emulator, the rules tests need the app's `firestore.rules`, and the unit tests import its source.
+
+## AI failure triage (`triage/`)
+
+When a run fails, this sorts each failure into real bug, flaky test, test needs update, infrastructure
+or unknown, and quotes the log line behind each verdict. A person makes the final call. Plain code
+handles retries, redaction and mass failures; AI is used only for the judgement that code can't make.
+[How it works and how it is scored](triage/README.md).
 
 ## By the numbers
 
 | Suite | Tests | Files | Where it runs |
 |---|---:|---:|---|
-| Playwright end-to-end | **207** | 20 | Emulator in CI, plus a read-only smoke run against the live site |
+| Playwright end-to-end | **207** | 20 | Emulator on demand, plus scheduled read-only runs against the live site |
 | ↳ smoke (live site, read-only) | 29 | 4 | |
 | ↳ full flows (Firebase emulator) | 154 | 13 | |
 | ↳ camera / QR-scan flows | 21 | 2 | Fake camera video feeds |
@@ -84,6 +91,7 @@ tests/
   rules/          Firestore security-rules tests
   unit/           sample unit tests
 ci-workflows/     the GitHub Actions pipelines
+triage/           AI failure triage, its demo run and its answer key
 scripts/          emulator runner, seeder, report publishing
 playwright.config.js   projects: smoke, emulator, emulator-camera, emulator-camera-sunday, a11y
 ```

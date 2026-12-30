@@ -1,0 +1,61 @@
+name: Triage demo
+
+# Runs a small demo suite that fails on purpose, triages it, and scores the AI
+# against known answers. Started by hand only: it spends API credit, and the key
+# must never be reachable from a pull request.
+on:
+  workflow_dispatch:
+    inputs:
+      open_issue:
+        description: Open a GitHub issue with the triage report
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    env:
+      REPORT_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run the demo suite (failures expected)
+        continue-on-error: true
+        run: npm run triage:demo
+      - name: Triage the failures
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::Add ANTHROPIC_API_KEY to the repository's Actions secrets first."
+            exit 1
+          fi
+          code=0
+          npm run triage -- --results test-reports/demo-results.json --context triage/demo/checkin.html || code=$?
+          [ -f triage-report.md ] && cat triage-report.md >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+      - name: Open an issue
+        if: inputs.open_issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue create --title "Triage demo $(date -u +%F)" --body-file triage-report.md
+      - name: Score against known answers
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          code=0
+          npm run triage:eval || code=$?
+          [ -f triage-score.md ] && cat triage-score.md >> "$GITHUB_STEP_SUMMARY"
+          exit $code

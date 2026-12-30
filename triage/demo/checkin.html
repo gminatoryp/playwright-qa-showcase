@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<title>Demo check-in</title>
+<h1>Sunday check-in</h1>
+<p>Each person is counted once per week, even if they check in twice.</p>
+<form id="form">
+  <label>Email <input id="email" type="email" required></label>
+  <button>Check in</button>
+</form>
+<p>Checked in: <strong data-testid="count">0</strong></p>
+<p role="status"></p>
+<script>
+  const people = [];
+  const delay = Number(new URLSearchParams(location.search).get('delay') || 0);
+  document.getElementById('form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    people.push(document.getElementById('email').value.toLowerCase());
+    setTimeout(() => {
+      document.querySelector('[data-testid=count]').textContent = people.length;
+      document.querySelector('[role=status]').textContent = 'You are checked in.';
+    }, delay);
+  });
+</script>
+</html>
