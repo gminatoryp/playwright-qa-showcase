@@ -46,6 +46,9 @@ The demo's right answers:
 accuracy, real bugs missed, and guesses where the honest answer was unknown. It fails if any real bug
 was explained away, because that is the mistake that costs the most.
 
+To score real failures, put them in a file of the same shape and pass `--cases`. Keep that file out of
+this public repo (`private/` is ignored by git), and report its score separately from the made-up one.
+
 ## Limits
 
 - Redaction can't recognise names by itself. List real ones in `TRIAGE_REDACT_NAMES`, and run tests

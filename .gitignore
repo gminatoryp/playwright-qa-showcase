@@ -8,3 +8,4 @@ e2e/.qr-video/
 .env.local
 triage-report.md
 triage-score.md
+private/

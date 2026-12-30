@@ -15,10 +15,10 @@ export function score(rows) {
   };
 }
 
-export function renderScore(rows, s) {
+export function renderScore(rows, s, kind = 'made-up failures') {
   return [
     '# Triage accuracy', '',
-    `**${s.correct} of ${s.total} correct (${Math.round(s.accuracy * 100)}%)** on made-up failures with known answers.`, '',
+    `**${s.correct} of ${s.total} correct (${Math.round(s.accuracy * 100)}%)** on ${kind} with known answers.`, '',
     `- Missed real bugs: ${s.missedBugs.length ? s.missedBugs.join(', ') : 'none'}`,
     `- Real bugs marked unknown: ${s.unsureBugs.length ? s.unsureBugs.join(', ') : 'none'}`,
     `- Guessed when it should have said unknown: ${s.guesses.length ? s.guesses.join(', ') : 'none'}`, '',
