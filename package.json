@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "test:list": "playwright test --list --project=smoke --project=a11y",
+    "test:dashboard": "playwright test -c dashboard/playwright.config.js",
     "test:triage": "vitest run tests/unit/triage",
     "triage:demo": "playwright test -c triage/demo/playwright.config.js",
     "triage": "node triage/run.mjs",

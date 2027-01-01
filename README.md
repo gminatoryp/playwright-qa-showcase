@@ -1,10 +1,15 @@
 # Playwright QA Showcase
 
+[![Dashboard tests](https://github.com/gminatoryp/playwright-qa-showcase/actions/workflows/dashboard.yml/badge.svg)](https://github.com/gminatoryp/playwright-qa-showcase/actions/workflows/dashboard.yml)
+
 Test automation from a production attendance and check-in web app that a community of about
 300 people uses every week. The application source is private; this repository publishes the
 **test suites, CI pipelines and test strategy** so the quality engineering behind it can be reviewed.
 
-> These files are extracted from the private app and are not meant to run on their own.
+It also runs a live pipeline against a public demo: see [Live pipeline](#live-pipeline-dashboard).
+
+> Apart from `dashboard/` and `triage/`, these files are extracted from the private app and are not
+> meant to run on their own.
 > Production URLs and owner emails are replaced with `example.com` placeholders.
 > All test data is synthetic.
 
@@ -18,6 +23,36 @@ npm run test:list
 This lists the 32 smoke and accessibility tests without running them or opening a browser.
 The failure triage tool also runs here: `npm run test:triage`. The other suites are here to read: the emulator specs need the private app and a running Firebase
 emulator, the rules tests need the app's `firestore.rules`, and the unit tests import its source.
+
+## Live pipeline (`dashboard/`)
+
+Every push tests the [QA Metrics Dashboard](https://qa-dash.up.railway.app), a public demo I built,
+in a real browser.
+
+**[Latest test report](https://gminatoryp.github.io/playwright-qa-showcase/)**
+
+```
+push, pull request or Monday morning
+  ├─ desktop         report a defect, resolve it, switch project, filter, search
+  ├─ phone           the same tests on a phone-sized screen
+  └─ accessibility   WCAG 2.1 A and AA checks on nine pages and views
+        └─ one merged report ─► published to GitHub Pages (main only)
+```
+
+- **Real actions on the live site.** What a visitor enters stays in their own browser, so the tests
+  can report and close defects without changing the site for anyone. One test proves that.
+- **Numbers are compared, not hard-coded.** The open count on the dashboard has to match the
+  Defects page, before and after a defect is reported.
+- **Failed runs publish their report too,** with a trace and screenshot for each failure.
+- **No secrets,** so pull requests from anyone are safe to run.
+
+Run it yourself:
+
+```bash
+npm install
+npx playwright install chromium
+npm run test:dashboard
+```
 
 ## AI failure triage (`triage/`)
 
@@ -90,7 +125,8 @@ e2e/
 tests/
   rules/          Firestore security-rules tests
   unit/           sample unit tests
-ci-workflows/     the GitHub Actions pipelines
+ci-workflows/     the private app's GitHub Actions pipelines
+dashboard/        browser tests for the public QA dashboard, run on every push
 triage/           AI failure triage, its demo run and its answer key
 scripts/          emulator runner, seeder, report publishing
 playwright.config.js   projects: smoke, emulator, emulator-camera, emulator-camera-sunday, a11y
